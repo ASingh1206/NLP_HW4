@@ -1,0 +1,172 @@
+\documentclass{article}
+
+\input{header}
+
+\title{DSGA 1011: Assignment 4}
+
+\author{Full Name \\ Net ID}
+
+\date{}
+
+
+\colmfinalcopy
+\begin{document}
+\maketitle
+% \section*{Part I. Q1} No written element, submit \texttt{out\_original.txt}  to autograder.
+\section*{Q0. 1.}
+Please provide a link to your github repository, which contains the code for both Part I and Part II. \\
+\textbf{Repository:} \texttt{TBD\_GITHUB\_LINK} \\
+\textbf{Checkpoint (Q7):} \texttt{TBD\_GOOGLE\_DRIVE\_LINK}
+\section*{Q2. 1.}
+Describe your transformation of dataset.
+\textbf{Synonym Replacement + Light Typo Injection (label-preserving).} We replace content words with WordNet synonyms with probability \(0.3\) and inject mild typos with probability \(0.05\) by swapping a vowel with a neighboring QWERTY key (\texttt{a}→\texttt{q}/\texttt{s}, \texttt{e}→\texttt{w}/\texttt{r}, etc.). We avoid function words (\texttt{the}, \texttt{and}, \texttt{to}, …) to preserve grammaticality, keep punctuation/numerals unchanged, and preserve casing. This simulates realistic user inputs (paraphrases and occasional typos) while keeping the sentiment label unchanged. Evaluation is deterministic by seeding a per-example RNG with the example index.\\
+\textit{Examples (illustrative):} ``This movie is fantastic and heartfelt.'' \(\rightarrow\) ``This film is \textit{terrific} and heartfelt.''; ``Acting was poor but watchable.'' \(\rightarrow\) ``Acting was poor but watchabl\textit{e}.''\\
+% \section*{Part I. Q2. 2. No written element, submit \texttt{out\_transformed.txt} to autograder. }
+\section*{Q3. 1}
+\textbf{Report \& Analysis}
+    \begin{itemize}
+        \item \textbf{Accuracies (IMDB):}
+        \begin{itemize}
+            \item Baseline (original test): \textbf{92.90\%}
+            \item Baseline (transformed test): \textbf{90.048\%}
+            \item Augmented model (original test): \textbf{88.56\%}
+            \item Augmented model (transformed test): \textbf{86.624\%}
+        \end{itemize}
+        \item \textbf{Analysis.} (1) Transformed accuracy \emph{decreased} after augmentation (90.048\% \(\rightarrow\) 86.624\%). (2) Original accuracy also decreased (92.90\% \(\rightarrow\) 88.56\%). In this configuration, adding 5k transformed samples did not improve OOD robustness and slightly hurt the in-distribution score.
+        \item \textbf{Intuition.} The synonym/typo transform is relatively aggressive; certain replacements subtly change phrasing or grammar, effectively injecting label noise or artifacts. With fixed hyperparameters, the model may overfit to synthetic noise patterns, trading off generalization on both distributions. Tuning transform intensity/ratio or curriculum could help.
+        \item \textbf{Limitation.} Heuristic augmentation can introduce domain drift and label noise; without calibration, it may degrade performance instead of improving OOD robustness.
+    \end{itemize}
+\section*{Part II. Q4}
+% 
+% \section{Data Statistics and Processing (8pt)}
+
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Statistics Name & Train & Dev \\
+\midrule
+Number of examples & \texttt{TBD} & \texttt{TBD} \\
+Mean sentence length & \texttt{TBD} & \texttt{TBD} \\
+Mean SQL query length & \texttt{TBD} & \texttt{TBD}  \\
+Vocabulary size (natural language)& \texttt{TBD} & \texttt{TBD}  \\
+Vocabulary size (SQL)& \texttt{TBD} & \texttt{TBD}  \\
+\bottomrule
+\end{tabular}
+\caption{Data statistics before any pre-processing. \textcolor{gray}{You need to at least provide the statistics listed above, and can add new entries.}}
+\label{tab:data_stats_before}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Statistics Name & Train & Dev \\
+\midrule
+\multicolumn{3}{l}{\textbf{T5 fine-tuned model}} \\ % \textcolor{gray}{(T5 fine-tuning or T5 from scratch)}} \\
+Mean sentence length (post) & \texttt{TBD} & \texttt{TBD} \\
+Mean SQL query length (post) & \texttt{TBD} & \texttt{TBD} \\
+Vocabulary size (NL, post) & \texttt{TBD} & \texttt{TBD} \\
+Vocabulary size (SQL, post) & \texttt{TBD} & \texttt{TBD} \\
+\midrule
+\bottomrule
+\end{tabular}
+\caption{Data statistics after pre-processing. \textcolor{gray}{You need to at least provide the statistics listed in \autoref{tab:data_stats_before} (except for the number of lines), and can add new entries.}}
+\label{tab:data_stats_after}
+\end{table}
+
+
+
+\newpage
+
+
+
+
+\section*{Q5}\label{sec:t5}
+
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{p{3.5cm}p{10cm}}
+\toprule
+Design choice & Description \\
+\midrule
+Data processing & \textbf{Schema-enhanced inputs:} prepend compact DB schema and use ``translate English to SQL:'' with \texttt{Question:/Answer:}. Targets end with \texttt{END}. Post-process predicted SQL (operator spacing, missing operators, alias dedup). \\
+Tokenization & T5-small tokenizer for encoder/decoder; encoder truncation \(512\); decoder targets include \texttt{END} and use pad token as BOS during teacher forcing. \\
+Architecture & Fine-tune full T5-small for the best model; optionally freeze lower encoder/decoder blocks for ablations (\texttt{TBD} best). \\
+Hyperparameters & \texttt{lr} \(=\) \texttt{5e-5} (ft) / \texttt{1e-3} (scratch), batch \(16\), cosine schedule, patience \(3{-}5\), epochs \texttt{TBD} (e.g., 20), decoding greedy/beam (\texttt{TBD} beam size). \\
+\bottomrule
+\end{tabular}
+\caption{Details of the best-performing T5 model configurations (fine-tuned)}
+\label{tab:t5_results_ft}
+\end{table}
+
+
+
+
+
+
+
+\section*{Q6. }
+
+\paragraph{Quantitative Results:} 
+\begin{table}[h!]
+\centering
+\begin{tabular}{lcc}
+  \toprule
+  System & Query EM & F1 score\\
+  \midrule
+  \multicolumn{3}{l}{\textbf{Dev Results}} \\
+  \midrule
+  T5 fine-tuned (full) & 0.0107 & 0.3438 \\
+  \multicolumn{3}{l}{\textbf{T5 fine-tuned}} \\
+  T5 from scratch & 0.00 & 0.1180 \\[5pt]
+  % Variant1 & XX.XX & XX.XX \\
+  % Variant2 & XX.XX & XX.XX \\
+  % Variant3 & XX.XX & XX.XX \\
+  
+  \midrule
+  \multicolumn{3}{l}{\textbf{Test Results}} \\
+  \midrule
+  T5 fine-tuning & \texttt{TBD} & \texttt{TBD} \\
+  \bottomrule
+\end{tabular}  
+\caption{Development and test results. \textcolor{gray}{Use this table to report quantitative results for both dev and test results.}}
+\label{tab:results}
+\end{table}
+
+\noindent \textit{Note.} At this early training stage from scratch, dev generation led to \textbf{100\%} SQL execution errors; consequently SQL EM was \(0.0\) while record-based F1 was \(0.1180\). We will report updated metrics after fine-tuning.
+
+
+\paragraph{Qualitative Error Analysis:} 
+
+
+\begin{landscape}
+\begin{table}
+  \centering
+  \begin{tabular}{p{2cm}p{6cm}p{6cm}p{6cm}}
+    \toprule
+    \textbf{Error Type}& \textbf{Example Of Error} & \textbf{Error Description} & \textbf{Statistics} \\
+    \midrule
+    \textcolor{gray}{Error name}  & \textcolor{gray}{Snippet from datapoint examplifying error} & \textcolor{gray}{Describe the error in natural language} & \textcolor{gray}{Provide statistics in the form ``COUNT/TOTAL'' on the prevalence of the error. TOTAL is the number of relevant examples (e.g. number of queries, for query-level error), and COUNT is the number of examples that showed this error.}  \\
+    
+    \midrule
+    &  &   & \\
+    \bottomrule
+  \end{tabular}
+  \label{tab:qualitative}
+  \caption{Use this table for your qualitative analysis on the dev set.}\label{tab:qualitative}
+\end{table}
+\end{landscape}
+
+\section*{Q7.}
+
+Provide a link to a google drive which contains a model checkpoint used to generate outputs you have submitted. 
+\texttt{TBD\_GOOGLE\_DRIVE\_LINK}
+
+\section*{Extra Credit: }
+
+If you are doing extra credit assignment, please describe your system here, as well as provide a link to a google drive which contains a model checkpoint used to generate outputs you have submitted. 
+\texttt{(optional)}
+\end{document}
